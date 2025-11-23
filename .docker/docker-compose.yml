@@ -1,0 +1,57 @@
+services:
+  # OpenTelemetry Collector für Metrics, Logs, Traces
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    ports:
+      - "4317:4317"  # OTLP gRPC
+      - "4318:4318"  # OTLP HTTP
+    command:
+      - "--config=/etc/otelcol/config.yaml"
+    volumes:
+      - ./otel-config.yaml:/etc/otelcol/config.yaml
+    networks:
+      - observability-net
+
+  # Grafana Mimir für Storage
+  mimir:
+    image: grafana/mimir:latest
+    command:
+      - -target=all
+      - -config.file=/etc/mimir.yaml
+    ports:
+      - "9090:9090"  # Metrics API
+      - "3100:3100"  # Logs API
+      - "3200:3200"  # Traces API
+    volumes:
+      - ./mimir-config.yaml:/etc/mimir.yaml
+      - mimir_data:/tmp/mimir
+    environment:
+      - JAEGER_AGENT_HOST=otel-collector
+    depends_on:
+      - otel-collector
+    networks:
+      - observability-net
+
+  # Grafana für Visualisierung
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_FEATURE_TOGGLES_ENABLE=grafanaLabsStack
+      - GF_INSTALL_PLUGINS=grafana-loki-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+    depends_on:
+      - mimir
+    networks:
+      - observability-net
+
+volumes:
+  mimir_data:
+  grafana_data:
+
+networks:
+  observability-net:
+    driver: bridge

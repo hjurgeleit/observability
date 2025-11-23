@@ -1,0 +1,37 @@
+# Mimir Configuration
+target: all
+
+server:
+  http_listen_port: 9090
+  log_level: info
+
+# Blocks Storage für Metriken
+blocks_storage:
+  backend: filesystem
+  filesystem:
+    dir: /tmp/mimir/blocks
+  bucket_store:
+    sync_dir: /tmp/mimir/bucket-sync
+
+compactor:
+  data_dir: /tmp/mimir/compactor
+  compaction_interval: 1h
+
+ingester:
+  ring:
+    kvstore:
+      store: inmemory
+    replication_factor: 1
+
+# Aktivierung aller Signale
+metrics:
+  enabled: true
+
+logs:
+  enabled: true
+
+traces:
+  enabled: true
+  otlp:
+    http:
+      endpoint: 0.0.0.0:3200

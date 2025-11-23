@@ -1,0 +1,38 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  # Metrics nach Mimir
+  prometheusremotewrite:
+    endpoint: "http://mimir:9090/api/v1/push"
+    tls:
+      insecure: true
+
+  # Logs nach Mimir
+  loki:
+    endpoint: "http://mimir:3100/loki/api/v1/push"
+    tls:
+      insecure: true
+
+  # Traces nach Mimir
+  otlphttp:
+    endpoint: "http://mimir:3200/v1/traces"
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [prometheusremotewrite]
+    logs:
+      receivers: [otlp]
+      exporters: [loki]
+    traces:
+      receivers: [otlp]
+      exporters: [otlphttp]
